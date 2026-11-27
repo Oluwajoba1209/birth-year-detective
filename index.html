@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Birth Year Detective</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #222;
+    }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 32px;
+      max-width: 560px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.8rem; color: #1e3c72; }
+    p.sub { margin: 0 0 24px; color: #555; }
+    form { display: flex; gap: 8px; }
+    input[type=text] {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 1rem;
+      border: 2px solid #ccd;
+      border-radius: 10px;
+      outline: none;
+    }
+    input[type=text]:focus { border-color: #2a5298; }
+    button {
+      padding: 12px 18px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 10px;
+      background: #2a5298;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover { background: #1e3c72; }
+    #result { margin-top: 24px; }
+    .answer {
+      background: #eef3ff;
+      border-left: 5px solid #2a5298;
+      padding: 16px;
+      border-radius: 8px;
+    }
+    .answer .big { font-size: 1.4rem; font-weight: 700; margin: 6px 0; }
+    .note { font-size: 0.9rem; color: #555; }
+    .error {
+      background: #fff2f0;
+      border-left: 5px solid #d9534f;
+      padding: 16px;
+      border-radius: 8px;
+    }
+    .alts { margin-top: 14px; font-size: 0.95rem; }
+    .alts button {
+      background: #fff;
+      color: #2a5298;
+      border: 1px solid #2a5298;
+      padding: 6px 10px;
+      margin: 4px 4px 0 0;
+      font-size: 0.9rem;
+    }
+    .alts button:hover { background: #eef3ff; }
+    .examples { margin-top: 20px; font-size: 0.85rem; color: #777; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎂 Birth Year Detective</h1>
+    <p class="sub">Name a memorable event from the year you were born, and I'll work out your age.</p>
+
+    <form id="eventForm">
+      <input type="text" id="eventInput" placeholder="e.g. Fall of the Berlin Wall" autocomplete="off" required>
+      <button type="submit">Find my age</button>
+    </form>
+
+    <div id="result"></div>
+
+    <div class="examples">
+      Try: "moon landing", "9/11", "Princess Diana died", "London Olympics", "first iPhone", or just type a year like 1995.
+    </div>
+  </div>
+
+  <script>
+    // ---------------------------------------------------------------
+    // 1. THE EVENT DATABASE
+    //    Each event has a year, a display name and some aliases
+    //    (different ways people might describe it).
+    //    To add more events, just add more lines in the same format.
+    // ---------------------------------------------------------------
+    const EVENTS = [
+      { year: 1912, name: "Sinking of the Titanic", aliases: ["titanic sinks", "titanic sank", "titanic"] },
+      { year: 1945, name: "End of World War II", aliases: ["end of world war 2", "end of ww2", "end of wwii", "ve day", "vj day", "hiroshima bombing"] },
+      { year: 1953, name: "Coronation of Queen Elizabeth II", aliases: ["queen elizabeth coronation", "coronation of queen elizabeth"] },
+      { year: 1953, name: "First ascent of Mount Everest", aliases: ["everest first climbed", "hillary and tenzing climb everest", "everest conquered"] },
+      { year: 1955, name: "Disneyland opens", aliases: ["disneyland opened", "disneyland opens"] },
+      { year: 1957, name: "Sputnik launched", aliases: ["sputnik", "first satellite"] },
+      { year: 1961, name: "Yuri Gagarin becomes the first person in space", aliases: ["yuri gagarin", "first man in space", "first human in space"] },
+      { year: 1963, name: "Assassination of John F. Kennedy", aliases: ["jfk assassination", "kennedy assassinated", "jfk shot", "kennedy shot"] },
+      { year: 1966, name: "England win the World Cup", aliases: ["england win world cup", "england won the world cup"] },
+      { year: 1968, name: "Assassination of Martin Luther King Jr.", aliases: ["martin luther king assassinated", "mlk assassination", "mlk shot"] },
+      { year: 1969, name: "Apollo 11 Moon landing", aliases: ["moon landing", "apollo 11", "neil armstrong walks on the moon", "man on the moon", "first man on the moon"] },
+      { year: 1969, name: "Woodstock festival", aliases: ["woodstock"] },
+      { year: 1970, name: "The Beatles break up", aliases: ["beatles break up", "beatles split"] },
+      { year: 1974, name: "President Nixon resigns", aliases: ["nixon resigns", "nixon resignation", "watergate resignation"] },
+      { year: 1975, name: "Fall of Saigon / end of the Vietnam War", aliases: ["fall of saigon", "end of vietnam war"] },
+      { year: 1976, name: "Apple founded", aliases: ["apple founded", "apple computer founded"] },
+      { year: 1977, name: "Death of Elvis Presley", aliases: ["elvis died", "elvis presley died", "death of elvis"] },
+      { year: 1977, name: "Star Wars released", aliases: ["star wars released", "first star wars movie"] },
+      { year: 1978, name: "First test-tube baby born", aliases: ["first test tube baby", "first ivf baby", "louise brown born"] },
+      { year: 1979, name: "Margaret Thatcher becomes Prime Minister", aliases: ["thatcher elected", "thatcher becomes prime minister"] },
+      { year: 1979, name: "Iranian Revolution", aliases: ["iranian revolution", "iran revolution"] },
+      { year: 1980, name: "John Lennon killed", aliases: ["john lennon shot", "lennon killed", "lennon died", "death of john lennon"] },
+      { year: 1980, name: "Mount St. Helens erupts", aliases: ["mount st helens", "mt st helens eruption"] },
+      { year: 1981, name: "Wedding of Prince Charles and Lady Diana", aliases: ["charles and diana wedding", "royal wedding charles diana", "diana wedding"] },
+      { year: 1981, name: "MTV launches", aliases: ["mtv launched", "mtv launch"] },
+      { year: 1982, name: "Falklands War", aliases: ["falklands war", "falklands"] },
+      { year: 1984, name: "Band Aid records \"Do They Know It's Christmas?\"", aliases: ["band aid", "do they know its christmas"] },
+      { year: 1985, name: "Live Aid concert", aliases: ["live aid"] },
+      { year: 1986, name: "Chernobyl nuclear disaster", aliases: ["chernobyl", "chernobyl disaster"] },
+      { year: 1986, name: "Space Shuttle Challenger disaster", aliases: ["challenger disaster", "challenger explosion", "space shuttle challenger"] },
+      { year: 1987, name: "Black Monday stock market crash", aliases: ["black monday", "1987 stock market crash"] },
+      { year: 1988, name: "Lockerbie bombing", aliases: ["lockerbie bombing", "lockerbie", "pan am 103"] },
+      { year: 1989, name: "Fall of the Berlin Wall", aliases: ["berlin wall falls", "fall of the berlin wall", "berlin wall came down", "berlin wall"] },
+      { year: 1989, name: "Tiananmen Square protests", aliases: ["tiananmen square", "tiananmen"] },
+      { year: 1990, name: "Nelson Mandela released from prison", aliases: ["mandela released", "mandela freed", "nelson mandela released"] },
+      { year: 1990, name: "Margaret Thatcher resigns", aliases: ["thatcher resigns", "thatcher resignation"] },
+      { year: 1991, name: "Collapse of the Soviet Union", aliases: ["soviet union collapse", "ussr collapse", "fall of the soviet union", "end of the soviet union"] },
+      { year: 1991, name: "Gulf War (Operation Desert Storm)", aliases: ["gulf war", "desert storm", "operation desert storm"] },
+      { year: 1993, name: "World Trade Center bombing (February 1993)", aliases: ["world trade center bombing", "wtc bombing", "1993 world trade center"] },
+      { year: 1994, name: "Channel Tunnel opens", aliases: ["channel tunnel opens", "channel tunnel", "chunnel"] },
+      { year: 1994, name: "Nelson Mandela elected President of South Africa", aliases: ["mandela elected", "mandela becomes president"] },
+      { year: 1994, name: "Rwandan genocide", aliases: ["rwandan genocide", "rwanda genocide"] },
+      { year: 1995, name: "Oklahoma City bombing", aliases: ["oklahoma city bombing", "oklahoma bombing"] },
+      { year: 1996, name: "Dolly the sheep is born", aliases: ["dolly the sheep", "first cloned sheep", "cloned sheep"] },
+      { year: 1997, name: "Death of Princess Diana", aliases: ["princess diana died", "diana died", "death of princess diana", "diana car crash"] },
+      { year: 1997, name: "Hong Kong handover to China", aliases: ["hong kong handover", "hong kong returned to china"] },
+      { year: 1997, name: "First Harry Potter book published", aliases: ["first harry potter book", "harry potter philosopher stone published"] },
+      { year: 1998, name: "Google founded", aliases: ["google founded"] },
+      { year: 1998, name: "Good Friday Agreement", aliases: ["good friday agreement"] },
+      { year: 1999, name: "Columbine High School shooting", aliases: ["columbine", "columbine shooting"] },
+      { year: 1999, name: "The euro is introduced (electronically)", aliases: ["euro introduced", "euro launched"] },
+      { year: 2000, name: "The Millennium / Y2K", aliases: ["millennium", "y2k", "millennium bug", "year 2000"] },
+      { year: 2001, name: "September 11 attacks (9/11)", aliases: ["9 11", "september 11", "twin towers", "world trade center attack", "world trade center collapse", "world trade center", "attack on america"] },
+      { year: 2001, name: "Wikipedia launched", aliases: ["wikipedia launched", "wikipedia founded"] },
+      { year: 2001, name: "First iPod released", aliases: ["first ipod", "ipod released", "ipod launched"] },
+      { year: 2002, name: "Euro notes and coins enter circulation", aliases: ["euro coins", "euro notes", "euro cash"] },
+      { year: 2003, name: "Invasion of Iraq", aliases: ["iraq war", "invasion of iraq", "iraq invasion"] },
+      { year: 2003, name: "Space Shuttle Columbia disaster", aliases: ["columbia disaster", "space shuttle columbia"] },
+      { year: 2003, name: "Concorde's last flight", aliases: ["concorde retired", "concorde last flight", "concorde"] },
+      { year: 2004, name: "Boxing Day tsunami (Indian Ocean)", aliases: ["boxing day tsunami", "indian ocean tsunami", "asian tsunami"] },
+      { year: 2004, name: "Facebook launched", aliases: ["facebook launched", "facebook founded"] },
+      { year: 2005, name: "London 7/7 bombings", aliases: ["7 7 bombings", "london bombings", "london tube bombings"] },
+      { year: 2005, name: "Hurricane Katrina", aliases: ["hurricane katrina", "katrina"] },
+      { year: 2005, name: "YouTube founded", aliases: ["youtube founded", "youtube launched"] },
+      { year: 2006, name: "Twitter launched", aliases: ["twitter launched", "twitter founded"] },
+      { year: 2006, name: "Pluto reclassified as a dwarf planet", aliases: ["pluto dwarf planet", "pluto demoted", "pluto no longer a planet"] },
+      { year: 2007, name: "First iPhone released", aliases: ["first iphone", "iphone released", "iphone launched"] },
+      { year: 2008, name: "Global financial crisis / Lehman Brothers collapse", aliases: ["financial crisis", "lehman brothers", "credit crunch", "2008 crash"] },
+      { year: 2008, name: "Barack Obama elected President", aliases: ["obama elected", "obama election"] },
+      { year: 2008, name: "Beijing Olympics", aliases: ["beijing olympics"] },
+      { year: 2009, name: "Death of Michael Jackson", aliases: ["michael jackson died", "death of michael jackson"] },
+      { year: 2009, name: "Swine flu pandemic", aliases: ["swine flu", "h1n1"] },
+      { year: 2010, name: "Haiti earthquake", aliases: ["haiti earthquake"] },
+      { year: 2010, name: "Chilean miners rescued", aliases: ["chilean miners", "chile miners rescue"] },
+      { year: 2010, name: "Deepwater Horizon oil spill", aliases: ["deepwater horizon", "bp oil spill", "gulf oil spill"] },
+      { year: 2011, name: "Osama bin Laden killed", aliases: ["bin laden killed", "osama bin laden killed", "death of bin laden"] },
+      { year: 2011, name: "Fukushima nuclear disaster / Japan tsunami", aliases: ["fukushima", "japan tsunami", "tohoku earthquake"] },
+      { year: 2011, name: "Wedding of Prince William and Kate Middleton", aliases: ["william and kate wedding", "royal wedding william kate"] },
+      { year: 2012, name: "London Olympics", aliases: ["london olympics", "london 2012"] },
+      { year: 2013, name: "Pope Francis elected", aliases: ["pope francis elected"] },
+      { year: 2013, name: "Prince George born", aliases: ["prince george born"] },
+      { year: 2014, name: "Malaysia Airlines MH370 disappears", aliases: ["mh370", "malaysia airlines disappeared"] },
+      { year: 2014, name: "Ice Bucket Challenge", aliases: ["ice bucket challenge"] },
+      { year: 2016, name: "Brexit referendum", aliases: ["brexit referendum", "brexit vote", "brexit"] },
+      { year: 2016, name: "Donald Trump elected President (first term)", aliases: ["trump elected", "trump first elected"] },
+      { year: 2016, name: "Rio Olympics", aliases: ["rio olympics"] },
+      { year: 2018, name: "Wedding of Prince Harry and Meghan Markle", aliases: ["harry and meghan wedding", "royal wedding harry meghan"] },
+      { year: 2019, name: "Notre-Dame Cathedral fire", aliases: ["notre dame fire", "notre dame burned"] },
+      { year: 2020, name: "COVID-19 pandemic and lockdowns", aliases: ["covid", "covid 19", "coronavirus", "pandemic", "lockdown"] },
+      { year: 2021, name: "US Capitol attack", aliases: ["capitol riot", "january 6", "capitol attack"] },
+      { year: 2021, name: "Tokyo Olympics", aliases: ["tokyo olympics"] },
+      { year: 2022, name: "Death of Queen Elizabeth II", aliases: ["queen died", "queen elizabeth died", "death of the queen"] },
+      { year: 2022, name: "Russia invades Ukraine", aliases: ["russia invades ukraine", "ukraine invasion", "war in ukraine"] },
+      { year: 2022, name: "ChatGPT launched", aliases: ["chatgpt launched", "chatgpt released"] },
+      { year: 2023, name: "Coronation of King Charles III", aliases: ["coronation of king charles", "king charles coronation"] },
+      { year: 2024, name: "Paris Olympics", aliases: ["paris olympics"] }
+    ];
+
+    // ---------------------------------------------------------------
+    // 2. TEXT CLEANING HELPERS
+    // ---------------------------------------------------------------
+    const STOPWORDS = new Set([
+      "the","a","an","of","in","on","at","to","for","and","or","was","were","is",
+      "when","what","that","year","i","my","me","born","happened","event","this","it","by"
+    ]);
+
+    function normalize(text) {
+      return text
+        .toLowerCase()
+        .replace(/centre/g, "center")       // British spelling
+        .replace(/[^a-z0-9 ]+/g, " ")       // punctuation -> space ("9/11" -> "9 11")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function tokens(text) {
+      return normalize(text)
+        .split(" ")
+        .filter(w => w && !STOPWORDS.has(w))
+        .map(w => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w)); // "towers" -> "tower"
+    }
+
+    // ---------------------------------------------------------------
+    // 3. MATCHING: score every event against what the user typed
+    // ---------------------------------------------------------------
+    function scoreEvent(input, event) {
+      const inputNorm = normalize(input);
+      const inputTokens = tokens(input);
+      if (inputTokens.length === 0) return 0;
+
+      // Bonus if a whole alias phrase appears in the input (or vice versa)
+      let phraseBonus = 0;
+      for (const alias of event.aliases) {
+        const a = normalize(alias);
+        if (inputNorm.includes(a) || (inputNorm.length >= 4 && a.includes(inputNorm))) {
+          phraseBonus = 1;
+          break;
+        }
+      }
+
+      // Fraction of the user's words that appear in this event's aliases/name
+      const eventTokens = new Set(
+        [event.name, ...event.aliases].flatMap(tokens)
+      );
+      const matched = inputTokens.filter(t => eventTokens.has(t)).length;
+
+      return matched / inputTokens.length + phraseBonus;
+    }
+
+    function findMatches(input) {
+      return EVENTS
+        .map(e => ({ event: e, score: scoreEvent(input, e) }))
+        .filter(m => m.score >= 0.5)
+        .sort((x, y) => y.score - x.score);
+    }
+
+    // ---------------------------------------------------------------
+    // 4. DISPLAY THE RESULT
+    // ---------------------------------------------------------------
+    const resultEl = document.getElementById("result");
+
+    function showAge(birthYear, eventName) {
+      const now = new Date();
+      const thisYear = now.getFullYear();
+      const age = thisYear - birthYear;
+
+      if (birthYear > thisYear) {
+        resultEl.innerHTML = `<div class="error">That's in the future! Try an earlier event.</div>`;
+        return;
+      }
+
+      return `
+        <div class="answer">
+          ${eventName ? `<div class="note">Event: <strong>${eventName}</strong></div>` : ""}
+          <div class="big">Birth year: ${birthYear}</div>
+          <div class="big">Age: ${age}</div>
+          <div class="note">(or ${age - 1} if you haven't had your birthday yet in ${thisYear})</div>
+        </div>`;
+    }
+
+    function handleSearch(input) {
+      const trimmed = input.trim();
+
+      // If the user simply typed a year, use it directly
+      if (/^\d{4}$/.test(trimmed)) {
+        resultEl.innerHTML = showAge(parseInt(trimmed, 10), null);
+        return;
+      }
+
+      const matches = findMatches(trimmed);
+
+      if (matches.length === 0) {
+        resultEl.innerHTML = `
+          <div class="error">
+            Sorry, I don't recognise that event yet. Try describing it differently,
+            or just type your birth year (e.g. 1995).
+          </div>`;
+        return;
+      }
+
+      const best = matches[0].event;
+      let html = showAge(best.year, best.name);
+
+      // Offer other plausible matches (e.g. "World Trade Center" = 1993 or 2001)
+      const alternatives = matches
+        .slice(1)
+        .filter(m => m.score >= 0.6 && m.event.year !== best.year)
+        .slice(0, 3);
+
+      if (alternatives.length > 0) {
+        html += `<div class="alts">Did you mean a different event?<br>` +
+          alternatives.map(m =>
+            `<button type="button" data-year="${m.event.year}" data-name="${m.event.name.replace(/"/g, "&quot;")}">
+               ${m.event.name} (${m.event.year})
+             </button>`
+          ).join("") +
+          `</div>`;
+      }
+
+      resultEl.innerHTML = html;
+
+      // Make the "did you mean" buttons clickable
+      resultEl.querySelectorAll(".alts button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          resultEl.innerHTML = showAge(parseInt(btn.dataset.year, 10), btn.dataset.name);
+        });
+      });
+    }
+
+    document.getElementById("eventForm").addEventListener("submit", e => {
+      e.preventDefault();
+      handleSearch(document.getElementById("eventInput").value);
+    });
+  </script>
+</body>
+</html>
