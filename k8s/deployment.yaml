@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: birth-year-detective
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: birth-year-detective
+  template:
+    metadata:
+      labels:
+        app: birth-year-detective
+    spec:
+      containers:
+        - name: birth-year-detective
+          image: birthyeardetective123.azurecr.io/birth-year-detective:v1
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
