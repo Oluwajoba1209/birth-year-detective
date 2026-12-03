@@ -195,7 +195,11 @@
       { year: 2022, name: "Russia invades Ukraine", aliases: ["russia invades ukraine", "ukraine invasion", "war in ukraine"] },
       { year: 2022, name: "ChatGPT launched", aliases: ["chatgpt launched", "chatgpt released"] },
       { year: 2023, name: "Coronation of King Charles III", aliases: ["coronation of king charles", "king charles coronation"] },
-      { year: 2024, name: "Paris Olympics", aliases: ["paris olympics"] }
+      { year: 2024, name: "Paris Olympics", aliases: ["paris olympics"] },
+      { year: 2012, name: "Curiosity rover lands on Mars", aliases: ["curiosity rover", "mars rover landing"] },
+      { year: 2015, name: "Paris climate agreement adopted", aliases: ["paris agreement", "paris climate agreement"] },
+      { year: 2018, name: "Thai cave rescue", aliases: ["thai cave rescue", "thailand cave rescue", "thai boys rescued"] },
+      { year: 2019, name: "First image of a black hole", aliases: ["black hole image", "first black hole photo"] }
     ];
 
     // ---------------------------------------------------------------
@@ -267,8 +271,7 @@
       const age = thisYear - birthYear;
 
       if (birthYear > thisYear) {
-        resultEl.innerHTML = `<div class="error">That's in the future! Try an earlier event.</div>`;
-        return;
+        return `<div class="error">That's in the future! Try an earlier event.</div>`;
       }
 
       return `
